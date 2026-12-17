@@ -49,7 +49,7 @@ const handler = createMcpHandler((server) => {
     async ({ query }) => {
       try { return ok(await healthSql(getDb(), query)); }
       catch (e) { return fail(e instanceof Error ? e.message : "query failed"); }
-    }
+    },
     server.registerTool(
       "clockify_time",
       {
@@ -66,7 +66,7 @@ const handler = createMcpHandler((server) => {
         }
       }
     );
-}, undefined, {
+} undefined, {
   // basePath MUST match where the [transport] segment is mounted, else the handler
   // 404s every request. Our route lives at app/api/[transport]/route.ts → "/api".
   basePath: "/api",
