@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { metricSamples, workouts, healthEvents } from "@/db/schema";
 import type { NormalizeResult } from "@/lib/ingest";
+import { sql } from "drizzle-orm";
 
 // Accepts any Drizzle db bound to our schema (neon-http in prod, PGlite in tests).
 type Db = {
@@ -37,8 +38,18 @@ export async function persist(db: Db, data: NormalizeResult): Promise<IngestSumm
     await db
       .insert(metricSamples)
       .values(batch)
-      .onConflictDoNothing({
+      .onConflictDoUpdate({
         target: [metricSamples.metricName, metricSamples.date, metricSamples.source],
+        set: {
+          units: sql`excluded.units`,
+          qty: sql`excluded.qty`,
+          min: sql`excluded.min`,
+          avg: sql`excluded.avg`,
+          max: sql`excluded.max`,
+          systolic: sql`excluded.systolic`,
+          diastolic: sql`excluded.diastolic`,
+          extra: sql`excluded.extra`,
+        },
       });
   }
 
