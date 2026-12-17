@@ -9,6 +9,7 @@ import { listWorkouts } from "@/lib/tools/list-workouts";
 import { queryEvents } from "@/lib/tools/query-events";
 import { latestSnapshot } from "@/lib/tools/latest-snapshot";
 import { healthSql } from "@/lib/tools/health-sql";
+import { clockifyTime } from "@/lib/tools/clockify";
 
 export const maxDuration = 60;
 
@@ -48,7 +49,23 @@ const handler = createMcpHandler((server) => {
     async ({ query }) => {
       try { return ok(await healthSql(getDb(), query)); }
       catch (e) { return fail(e instanceof Error ? e.message : "query failed"); }
-    });
+    }
+    server.registerTool(
+      "clockify_time",
+      {
+        title: "Clockify time entries",
+        description:
+          "Your Clockify time entries between start and end (ISO dates), one row per entry: date (Amsterdam), project, task, description, hours, running.",
+        inputSchema: { start: z.string(), end: z.string() },
+      },
+      async ({ start, end }) => {
+        try {
+          return ok(await clockifyTime(start, end));
+        } catch (e) {
+          return fail(e instanceof Error ? e.message : String(e));
+        }
+      }
+    );
 }, undefined, {
   // basePath MUST match where the [transport] segment is mounted, else the handler
   // 404s every request. Our route lives at app/api/[transport]/route.ts → "/api".
