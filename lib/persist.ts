@@ -1,7 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { metricSamples, workouts, healthEvents } from "@/db/schema";
 import type { NormalizeResult } from "@/lib/ingest";
-import { sql } from "drizzle-orm";
 
 // Accepts any Drizzle db bound to our schema (neon-http in prod, PGlite in tests).
 type Db = {
