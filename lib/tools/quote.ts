@@ -1,5 +1,3 @@
-import "server-only";
-
 async function eurPerUsd(): Promise<number | null> {
   for (const base of ["https://api.frankfurter.dev/v1", "https://api.frankfurter.app"]) {
     try {
