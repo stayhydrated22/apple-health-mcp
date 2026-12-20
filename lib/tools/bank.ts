@@ -3,6 +3,16 @@ import { createSign, randomUUID } from "crypto";
 const API = "https://api.enablebanking.com";
 const b64url = (s: string | Buffer) => Buffer.from(s).toString("base64url");
 
+function normalizePem(raw?: string) {
+  if (!raw) return undefined;
+  let s = raw.replace(/\\n/g, "\n").trim();
+  const m = s.match(/-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/);
+  const label = m ? m[1] : "PRIVATE KEY";
+  const body = (m ? m[2] : s).replace(/[^A-Za-z0-9+/=]/g, "");
+  const lines = body.match(/.{1,64}/g) || [];
+  return `-----BEGIN ${label}-----\n${lines.join("\n")}\n-----END ${label}-----\n`;
+}
+
 function jwt() {
   const appId = process.env.EB_APP_ID;
   const key = normalizePem(process.env.EB_PRIVATE_KEY);
