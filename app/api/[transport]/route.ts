@@ -10,6 +10,7 @@ import { queryEvents } from "@/lib/tools/query-events";
 import { latestSnapshot } from "@/lib/tools/latest-snapshot";
 import { healthSql } from "@/lib/tools/health-sql";
 import { clockifyTime } from "@/lib/tools/clockify";
+import { bankBalances, bankTransactions } from "@/lib/tools/bank";
 
 export const maxDuration = 60;
 
@@ -65,6 +66,27 @@ const handler = createMcpHandler((server) => {
       } catch (e) {
         return fail(e instanceof Error ? e.message : String(e));
       }
+    }
+  );
+    server.registerTool(
+    "bank_balances",
+    { title: "Bank balances", description: "Current balances of my linked Revolut account(s).", inputSchema: {} },
+    async () => {
+      try { return ok(await bankBalances()); }
+      catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
+    }
+  );
+
+  server.registerTool(
+    "bank_transactions",
+    {
+      title: "Bank transactions",
+      description: "Transactions of my linked Revolut account(s) from date_from (YYYY-MM-DD) to optional date_to. Negative amount = money out.",
+      inputSchema: { date_from: z.string(), date_to: z.string().optional() },
+    },
+    async ({ date_from, date_to }) => {
+      try { return ok(await bankTransactions(date_from, date_to)); }
+      catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
     }
   );
 }, undefined, {
