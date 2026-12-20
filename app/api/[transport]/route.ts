@@ -90,6 +90,19 @@ const handler = createMcpHandler((server) => {
       catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
     }
   );
+  
+    server.registerTool(
+    "stock_quotes",
+    {
+      title: "Stock quotes",
+      description: "Current price of stocks (comma-separated tickers, e.g. MSTR) in USD and EUR, with today's change.",
+      inputSchema: { symbols: z.string() },
+    },
+    async ({ symbols }) => {
+      try { return ok(await stockQuotes(symbols)); }
+      catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
+    }
+  );
 }, undefined, {
   // basePath MUST match where the [transport] segment is mounted, else the handler
   // 404s every request. Our route lives at app/api/[transport]/route.ts → "/api".
