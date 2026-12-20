@@ -11,6 +11,7 @@ import { latestSnapshot } from "@/lib/tools/latest-snapshot";
 import { healthSql } from "@/lib/tools/health-sql";
 import { clockifyTime } from "@/lib/tools/clockify";
 import { bankBalances, bankTransactions } from "@/lib/tools/bank";
+import { stockQuotes } from "@/lib/tools/quote";
 
 export const maxDuration = 60;
 
