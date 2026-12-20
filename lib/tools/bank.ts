@@ -5,7 +5,7 @@ const b64url = (s: string | Buffer) => Buffer.from(s).toString("base64url");
 
 function jwt() {
   const appId = process.env.EB_APP_ID;
-  const key = process.env.EB_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  const key = normalizePem(process.env.EB_PRIVATE_KEY);
   if (!appId || !key) throw new Error("EB_APP_ID or EB_PRIVATE_KEY is not set in Vercel");
   const iat = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ typ: "JWT", alg: "RS256", kid: appId }));
