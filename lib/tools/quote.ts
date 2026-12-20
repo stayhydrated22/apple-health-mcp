@@ -1,27 +1,36 @@
-export async function stockQuotes(symbols: string) {
-  const key = process.env.FINNHUB_API_KEY;
-  if (!key) throw new Error("FINNHUB_API_KEY is not set in Vercel");
-  const list = symbols.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean);
+import { z } from "zod";
 
-  const fxRes = await fetch("https://api.frankfurter.app/latest?from=USD&to=EUR");
-  if (!fxRes.ok) throw new Error(`FX ${fxRes.status}`);
-  const fx = await fxRes.json();
-  const usdToEur = Number(fx.rates?.EUR);
-
-  const out = [];
-  for (const symbol of list) {
-    const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}&token=${key}`);
-    if (!res.ok) throw new Error(`Finnhub ${res.status}: ${await res.text()}`);
-    const q = await res.json();
-    out.push({
-      symbol,
-      price_usd: Number(q.c),
-      prev_close_usd: Number(q.pc),
-      change_pct: Number(q.dp),
-      price_eur: Math.round(Number(q.c) * usdToEur * 100) / 100,
-      usd_to_eur: usdToEur,
-      time: q.t ? new Date(q.t * 1000).toISOString() : null,
-    });
+async function eurPerUsd(): Promise<number | null> {
+  for (const base of ["https://api.frankfurter.dev/v1", "https://api.frankfurter.app"]) {
+    try {
+      const r = await fetch(`${base}/latest?from=USD&to=EUR`, { cache: "no-store" });
+      if (r.ok) { const j = await r.json(); if (j?.rates?.EUR) return Number(j.rates.EUR); }
+    } catch {}
   }
-  return out;
+  return null;
+}
+
+export function registerQuoteTools(server: any) {
+  server.tool(
+    "stock_quote",
+    "Current stock price from Finnhub (USD), plus the USD→EUR rate.",
+    { symbol: z.string().default("MSTR") },
+    async ({ symbol }: { symbol: string }) => {
+      const key = process.env.FINNHUB_API_KEY;
+      if (!key) return { content: [{ type: "text", text: JSON.stringify({ error: "FINNHUB_API_KEY is not set" }) }] };
+      const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}&token=${key}`, { cache: "no-store" });
+      const q = await r.json();
+      const fx = await eurPerUsd();
+      const out = {
+        symbol,
+        usd: q?.c ?? null,
+        prev_close_usd: q?.pc ?? null,
+        change_pct: q?.dp ?? null,
+        eur_per_usd: fx,
+        eur: q?.c && fx ? Math.round(q.c * fx * 100) / 100 : null,
+        time: q?.t ? new Date(q.t * 1000).toISOString() : null,
+      };
+      return { content: [{ type: "text", text: JSON.stringify(out) }] };
+    }
+  );
 }
