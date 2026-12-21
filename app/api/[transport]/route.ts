@@ -13,7 +13,7 @@ import { clockifyTime } from "@/lib/tools/clockify";
 import { bankBalances, bankTransactions } from "@/lib/tools/bank";
 import { stockQuotes } from "@/lib/tools/quote";
 import { bolRevenue, bolRequest } from "@/lib/tools/bol";
-
+// hey test
 export const maxDuration = 60;
 
 // Wrap each tool's JSON result in the MCP text-content envelope.
