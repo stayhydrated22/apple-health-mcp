@@ -12,6 +12,7 @@ import { healthSql } from "@/lib/tools/health-sql";
 import { clockifyTime } from "@/lib/tools/clockify";
 import { bankBalances, bankTransactions } from "@/lib/tools/bank";
 import { stockQuotes } from "@/lib/tools/quote";
+import { bolRevenue, bolRequest } from "@/lib/tools/bol";
 
 export const maxDuration = 60;
 
@@ -100,6 +101,35 @@ const handler = createMcpHandler((server) => {
     },
     async ({ symbols }) => {
       try { return ok(await stockQuotes(symbols)); }
+      catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
+    }
+  );
+    server.registerTool(
+    "bol_revenue",
+    { title: "bol.com revenue", description: "My bol.com revenue per day (incl. VAT, cancelled items left out) for the last N days, max 90.",
+      inputSchema: { days: z.number().default(60) } },
+    async ({ days }) => {
+      try { return ok(await bolRevenue(days)); }
+      catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
+    }
+  );
+
+  server.registerTool(
+    "bol_get",
+    { title: "bol.com read", description: "Read-only GET on my bol.com Retailer API, e.g. /orders, /orders/{id}, /returns?handled=false, /shipments, /inventory, /invoices?period-start-date=YYYY-MM-DD&period-end-date=YYYY-MM-DD, /commission/{ean}?unit-price=150, /insights/..., /offers/{offerId}, /process-status/{id}. version = API version (10, or 11 for offers). csv = true for CSV exports.",
+      inputSchema: { path: z.string(), version: z.number().default(10), csv: z.boolean().default(false) } },
+    async ({ path, version, csv }) => {
+      try { return ok(await bolRequest("GET", path, { version, csv })); }
+      catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
+    }
+  );
+
+  server.registerTool(
+    "bol_write",
+    { title: "bol.com change", description: "CHANGES my bol.com shop (POST/PUT/DELETE on the Retailer API), e.g. PUT /offers/{offerId}/price, PUT /offers/{offerId}/stock, PUT /returns/{rmaId}, POST /shipments, POST /offers/export. Only call after I have approved the exact change.",
+      inputSchema: { method: z.enum(["POST", "PUT", "DELETE"]), path: z.string(), body: z.any().optional(), version: z.number().default(10) } },
+    async ({ method, path, body, version }) => {
+      try { return ok(await bolRequest(method, path, { version, body })); }
       catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
     }
   );
